@@ -1,0 +1,116 @@
+{% extends 'index.html' %}
+{% block contenido %}
+    <div class="container my-4">
+        <h3 class="alert alert-warning text-center fw-bold rounded-3 shadow-sm py-3">
+            <i class="fas fa-edit"></i> Modificar Reserva #{{ reserva.idReserva }}
+        </h3>
+        
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show rounded-3 shadow-sm" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <form method="post" action="{% url 'guardar_modificacion_reserva' reserva.idReserva %}" class="needs-validation" novalidate>
+            {% csrf_token %}
+
+            <div class="card mb-4 card-modern">
+                <div class="card-header bg-primary text-white fw-bold">
+                    <i class="fas fa-user-check"></i> Datos de la Reserva
+                </div>
+                <div class="card-body">
+                    <p class="mb-1"><strong>RUT:</strong> {{ reserva.visitante.rut }}</p>
+                    <p class="mb-1"><strong>Nombre:</strong> {{ reserva.visitante.nombre }} {{ reserva.visitante.apellido }}</p>
+                    <p class="mb-1"><strong>Correo:</strong> {{ reserva.visitante.correo }}</p>
+                    {% if reserva.cantidadVisitantes > 1 %}
+                        <p class="mb-0 text-muted small">Incluye {{ reserva.cantidadVisitantes|add:"-1" }} acompañante{{ reserva.cantidadVisitantes|add:"-1"|pluralize }}.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="card mb-4 card-modern">
+                <div class="card-header bg-warning text-dark fw-bold">
+                    <i class="fas fa-exchange-alt"></i> Modificar Detalles de la Visita
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <input type="hidden" name="cantidadVisitantes" id="cantidadVisitantes" value="{{ reserva.cantidadVisitantes }}">
+                        <p class="mb-3 alert alert-secondary p-2 rounded-3">
+                            <strong class="text-danger"><i class="fas fa-info-circle"></i> Importante:</strong> 
+                            La cantidad de visitantes es de 
+                            <span id="cantidadDisplay" class="fw-bold">{{ reserva.cantidadVisitantes }}</span> persona{{ reserva.cantidadVisitantes|pluralize }}. 
+                            Para cambiar la cantidad, deberá anular la reserva y crear una nueva.
+                        </p>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="hora" class="form-label">Fecha y Hora de Visita</label>
+                            <select class="form-select" id="hora" name="hora" required>
+                                <option value="">Seleccione una nueva hora</option>
+                                {% for disp in disponibilidades %}
+                                    {% with current_disp_id=reserva.disponibilidad.id %}
+                                        <option value="{{ disp.id }}" 
+                                                {% if disp.id == current_disp_id %}selected{% endif %}
+                                                >
+                                            {{ disp.fecha|date:"d/m/Y" }} | {{ disp.horaInicio|time:"H:i" }} - {{ disp.horaFin|time:"H:i" }}
+                                            {% if disp.id != current_disp_id %}
+                                                (Cupos: {{ disp.capacidadMaxima|add:"-"|add:disp.capacidadActual }})
+                                            {% endif %}
+                                        </option>
+                                    {% endwith %}
+                                {% endfor %}
+                            </select>
+                            <div class="form-text">Actual: {{ reserva.disponibilidad.fecha|date:"d/m/Y" }} a las {{ reserva.disponibilidad.horaInicio|time:"H:i" }}</div>
+                            <div class="invalid-feedback">Por favor seleccione un nuevo horario.</div>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="tipoVisita" class="form-label">Tipo de Visita</label>
+                            <select class="form-select" id="tipoVisita" name="tipoVisita" required>
+                                <option value="">Seleccione un tipo de visita</option>
+                                {% for tipo in tipos_visita %}
+                                    <option value="{{ tipo.nombre }}" 
+                                            {% if tipo.nombre == reserva.tipoVisita.nombre %}selected{% endif %}>
+                                        {{ tipo.nombre }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                            <div class="form-text">Actual: {{ reserva.tipoVisita.nombre }}</div>
+                            <div class="invalid-feedback">Por favor seleccione un nuevo tipo de visita.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-grid gap-2">
+                <button type="submit" class="btn btn-warning btn-lg shadow-sm">
+                    <i class="fas fa-save"></i> Guardar Modificación
+                </button>
+            </div>
+        </form>
+        <div class="mt-3 text-center">
+            <a href="{% url 'validar_reserva' %}" class="btn btn-outline-primary">
+                <i class="fas fa-arrow-left"></i> Volver a Gestión de Reservas
+            </a>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict'
+            var forms = document.querySelectorAll('.needs-validation')
+            Array.prototype.slice.call(forms)
+                .forEach(function (form) {
+                    form.addEventListener('submit', function (event) {
+                        if (!form.checkValidity()) {
+                            event.preventDefault()
+                            event.stopPropagation()
+                        }
+                        form.classList.add('was-validated')
+                    }, false)
+                })
+        })()
+    </script>
+{% endblock contenido %}
